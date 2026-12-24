@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
+import { initPixel, isPrivatePath, track } from '../pixel.js';
 import { SITE_NAME, whatsappUrl } from '../site.js';
 import { Spinner } from './ui.jsx';
 
@@ -169,6 +170,13 @@ export default function Layout() {
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
+
+  // One PageView per page. Order pages are private, so the pixel never runs there.
+  useEffect(() => {
+    if (!settings?.meta_pixel_id || isPrivatePath(pathname)) return;
+    initPixel(settings.meta_pixel_id);
+    track('PageView');
+  }, [settings, pathname]);
 
   return (
     <div className="site">

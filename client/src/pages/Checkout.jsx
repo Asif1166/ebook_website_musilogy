@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { api, formatPrice } from '../api.js';
 import { ErrorNote, Field, Spinner } from '../components/ui.jsx';
+import { productEvent, track } from '../pixel.js';
 import { payWith } from '../site.js';
 
 export default function Checkout() {
@@ -13,7 +14,12 @@ export default function Checkout() {
   const { payment_methods: methods } = useOutletContext();
 
   useEffect(() => {
-    api('/product').then(setProduct).catch((err) => setError(err.message));
+    api('/product')
+      .then((next) => {
+        setProduct(next);
+        track('InitiateCheckout', { ...productEvent(next), num_items: 1 });
+      })
+      .catch((err) => setError(err.message));
   }, []);
 
   const update = (key) => (event) => setForm({ ...form, [key]: event.target.value });
@@ -24,8 +30,14 @@ export default function Checkout() {
     setError('');
     setFieldErrors({});
     try {
-      const { payment_url: paymentUrl } = await api('/orders', { method: 'POST', body: form });
-      window.location.assign(paymentUrl);
+      const { payment_url: paymentUrl, order_number: orderNumber } = await api('/orders', {
+        method: 'POST',
+        body: form,
+      });
+      // Same event ID as the server's copy, so Meta counts it once.
+      track('AddPaymentInfo', productEvent(product), `${orderNumber}-pay`);
+      // A moment for the event to leave before the page is replaced.
+      setTimeout(() => window.location.assign(paymentUrl), 300);
     } catch (err) {
       setError(err.message);
       setFieldErrors(err.fields ?? {});

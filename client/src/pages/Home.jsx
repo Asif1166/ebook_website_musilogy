@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api, formatPrice } from '../api.js';
 import RichText from '../components/RichText.jsx';
 import { ErrorNote, Spinner } from '../components/ui.jsx';
+import { productEvent, track } from '../pixel.js';
 
 const TRUST = ['Secure Payment', 'Instant Digital Access', 'One-Time Payment'];
 const STAR_ICON = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z';
@@ -49,7 +50,12 @@ export default function Home() {
   const { hash, key } = useLocation();
 
   useEffect(() => {
-    api('/product').then(setProduct).catch((err) => setError(err.message));
+    api('/product')
+      .then((next) => {
+        setProduct(next);
+        track('ViewContent', productEvent(next));
+      })
+      .catch((err) => setError(err.message));
   }, []);
 
   // The sections only exist once the product has loaded, so a link from another

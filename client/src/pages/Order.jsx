@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { api, formatDate, formatPrice } from '../api.js';
 import { ErrorNote, Spinner } from '../components/ui.jsx';
+import { trackPurchase } from '../pixel.js';
 import { SITE_NAME, gmailUrl, whatsappUrl } from '../site.js';
 
 const POLL_MS = 5000;
@@ -78,6 +79,7 @@ function KeepLink({ order }) {
 
 export default function Order() {
   const { token } = useParams();
+  const { meta_pixel_id: pixelId } = useOutletContext();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
 
@@ -104,6 +106,10 @@ export default function Order() {
       clearTimeout(timer);
     };
   }, [token]);
+
+  useEffect(() => {
+    if (order?.status === 'paid') trackPurchase(pixelId, order);
+  }, [order, pixelId]);
 
   if (!order) {
     return error ? (

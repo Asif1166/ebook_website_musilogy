@@ -40,6 +40,40 @@ async function upgradeProducts(conn) {
   await conn.query('ALTER TABLE products DROP COLUMN preview_items');
 }
 
+// Adds columns introduced after a table was first created. Runs after
+// schema.sql, so every table exists by then.
+const ADDED_COLUMNS = {
+  orders: {
+    fbp: 'VARCHAR(255) NULL AFTER paid_at',
+    fbc: 'VARCHAR(255) NULL AFTER fbp',
+    client_ip: 'VARCHAR(45) NULL AFTER fbc',
+    user_agent: 'VARCHAR(512) NULL AFTER client_ip',
+    capi_sent_at: 'TIMESTAMP NULL AFTER user_agent',
+    capi_error: 'VARCHAR(255) NULL AFTER capi_sent_at',
+  },
+  site_settings: {
+    meta_pixel_id: 'VARCHAR(20) NULL AFTER refund_policy',
+    meta_capi_token: 'TEXT NULL AFTER meta_pixel_id',
+    meta_test_event_code: 'VARCHAR(50) NULL AFTER meta_capi_token',
+  },
+};
+
+async function addMissingColumns(conn) {
+  for (const [table, columns] of Object.entries(ADDED_COLUMNS)) {
+    const [rows] = await conn.query(
+      `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?`,
+      [table],
+    );
+    const existing = new Set(rows.map((row) => row.name));
+    for (const [column, definition] of Object.entries(columns)) {
+      if (!existing.has(column)) {
+        await conn.query(`ALTER TABLE ${mysql.escapeId(table)} ADD COLUMN ${mysql.escapeId(column)} ${definition}`);
+      }
+    }
+  }
+}
+
 const conn = await mysql.createConnection({ ...server, multipleStatements: true, charset: 'utf8mb4' });
 await conn.query(
   `CREATE DATABASE IF NOT EXISTS ${mysql.escapeId(database)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
@@ -47,5 +81,6 @@ await conn.query(
 await conn.query(`USE ${mysql.escapeId(database)}`);
 await upgradeProducts(conn);
 await conn.query(schema);
+await addMissingColumns(conn);
 await conn.end();
 console.log(`Schema applied to ${database}`);

@@ -17,7 +17,14 @@ app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
-        'img-src': ["'self'", 'data:'],
+        // Meta Pixel: its script, plus the addresses it reports events to.
+        // The pixel may also try to copy events to Conversions API Gateway hosts
+        // on changing cloud addresses. Those stay blocked: the server already
+        // sends purchases through the Conversions API itself.
+        'script-src': ["'self'", 'https://connect.facebook.net'],
+        'img-src': ["'self'", 'data:', 'https://www.facebook.com', 'https://connect.facebook.net'],
+        'connect-src': ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net'],
+        'frame-src': ['https://www.facebook.com'],
         'upgrade-insecure-requests': config.isProduction ? [] : null,
       },
     },

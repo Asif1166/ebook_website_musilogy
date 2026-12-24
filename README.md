@@ -87,6 +87,41 @@ on bKash, Rocket and Nagad there.
 Video links are shown to paying customers, so a buyer could pass them on. Use a
 host with domain-restricted or private playback if that matters to you.
 
+## Facebook Pixel and Conversions API
+
+Set the Pixel ID in **Settings → Facebook Pixel**. Nothing loads until one is saved.
+
+| Event | Where | Sent by |
+| --- | --- | --- |
+| `PageView` | Every page except order pages | Browser |
+| `ViewContent` | Home | Browser |
+| `InitiateCheckout` | Checkout opens | Browser |
+| `AddPaymentInfo` | Checkout form accepted, before UddoktaPay | Browser and server |
+| `Purchase` | Order confirmed paid | Browser and server |
+
+Buyers pay on UddoktaPay's site and many never return, so a browser-only pixel
+misses most sales. The server events (`server/src/services/metaCapi.js`) fix
+that: the purchase is sent as soon as UddoktaPay confirms the payment, usually by
+webhook, whether or not the buyer comes back. They need a Conversions API access
+token in the same settings section. Browser and server copies share an
+`event_id` (the order number, or `<order number>-pay` for AddPaymentInfo), so
+Meta keeps one of each.
+
+Server events carry the buyer's email, phone (with 880), first name and country,
+SHA-256 hashed, plus the `_fbp`/`_fbc` cookies, IP and browser captured at
+checkout. Each purchase is sent once. If Meta refuses it, the error shows on the
+admin order page, and the server retries every 10 minutes for 7 days (Meta's
+limit). The order page also has a **Send purchase to Facebook** button, and the
+dashboard warns when tracking is incomplete. Orders marked paid by hand are
+reported too.
+
+Order page addresses hold the buyer's private access link, so the pixel script
+never runs there. The browser purchase is a single image request naming
+`/thank-you`, and only within a day of the order.
+
+While a test event code is saved, all server events, real purchases included,
+go only to **Test events** in Events Manager. Clear it before ads go live.
+
 ## API
 
 | Method and path | Purpose |

@@ -8,7 +8,8 @@ import { AppError } from '../errors.js';
 import { endSession, requireAdmin, startSession } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { PRODUCT_ID, getProduct, newAccessToken } from '../services/orders.js';
-import { SETTINGS_ID, getSettings } from '../services/settings.js';
+import { metaStatus, sendPurchaseOnce, sendTestEvent } from '../services/metaCapi.js';
+import { SETTINGS_ID, getAdminSettings } from '../services/settings.js';
 import { coverUpload, pdfUpload, removeFile, saveCover, savePdf } from '../services/uploads.js';
 
 export const adminRouter = Router();
@@ -65,6 +66,7 @@ adminRouter.get('/stats', async (_req, res) => {
     successful_sales: Number(stats.successful_sales),
     revenue: Number(stats.revenue),
     pending_payments: Number(stats.pending_payments),
+    meta: await metaStatus(),
   });
 });
 
@@ -197,17 +199,31 @@ const settingsSchema = z.object({
   privacy_policy: pageText,
   terms: pageText,
   refund_policy: pageText,
+  meta_pixel_id: z
+    .union([z.literal(''), z.string().trim().regex(/^\d{10,20}$/, 'A Pixel ID is 10 to 20 digits')])
+    .default('')
+    .transform(emptyToNull),
+  // Empty keeps the saved token, so it never has to be sent back to the browser.
+  meta_capi_token: z.string().trim().max(1000).default(''),
+  clear_capi_token: z.boolean().default(false),
+  meta_test_event_code: z
+    .union([z.literal(''), z.string().trim().regex(/^[\w-]{1,50}$/, 'Letters and numbers only, like TEST12345')])
+    .default('')
+    .transform(emptyToNull),
 });
 
 adminRouter.get('/settings', async (_req, res) => {
-  res.json(await getSettings());
+  res.json(await getAdminSettings());
 });
 
 adminRouter.put('/settings', validate(settingsSchema), async (req, res) => {
   const s = req.valid;
+  const tokenUpdate = s.clear_capi_token ? null : s.meta_capi_token || undefined;
   await pool.query(
     `UPDATE site_settings SET tagline = ?, whatsapp = ?, support_email = ?, payment_methods = ?,
-       contact_text = ?, privacy_policy = ?, terms = ?, refund_policy = ?
+       contact_text = ?, privacy_policy = ?, terms = ?, refund_policy = ?,
+       meta_pixel_id = ?, meta_test_event_code = ?
+       ${tokenUpdate === undefined ? '' : ', meta_capi_token = ?'}
      WHERE id = ?`,
     [
       s.tagline,
@@ -218,10 +234,19 @@ adminRouter.put('/settings', validate(settingsSchema), async (req, res) => {
       s.privacy_policy,
       s.terms,
       s.refund_policy,
+      s.meta_pixel_id,
+      s.meta_test_event_code,
+      ...(tokenUpdate === undefined ? [] : [tokenUpdate]),
       SETTINGS_ID,
     ],
   );
-  res.json(await getSettings());
+  res.json(await getAdminSettings());
+});
+
+// Sends one Purchase to the Conversions API so the admin can see it arrive in
+// Events Manager. Uses the saved test event code when there is one.
+adminRouter.post('/settings/meta-test', async (_req, res) => {
+  res.json(await sendTestEvent());
 });
 
 /* Orders */
@@ -275,7 +300,7 @@ const idSchema = z.object({ id: z.coerce.number().int().positive() });
 adminRouter.get('/orders/:id', validate(idSchema, 'params'), async (req, res) => {
   const [[order]] = await pool.query(
     `SELECT id, order_number, customer_name, customer_phone, customer_email, amount, status,
-            paid_at, created_at
+            paid_at, created_at, capi_sent_at, capi_error
        FROM orders WHERE id = ?`,
     [req.valid.id],
   );
@@ -316,9 +341,22 @@ adminRouter.patch(
     );
     if (!result.affectedRows) throw new AppError(404, 'Order not found');
     const [[order]] = await pool.query('SELECT status, paid_at FROM orders WHERE id = ?', [id]);
+    // A sale confirmed by hand still counts for the ads. Sent at most once.
+    if (status === 'paid') sendPurchaseOnce(id);
     res.json(order);
   },
 );
+
+// Retries a paid order's purchase report, for when Meta refused it or the
+// token was added after the sale.
+adminRouter.post('/orders/:id/meta-purchase', validate(idSchema, 'params'), async (req, res) => {
+  const result = await sendPurchaseOnce(req.valid.id);
+  const [[order]] = await pool.query('SELECT capi_sent_at, capi_error FROM orders WHERE id = ?', [
+    req.valid.id,
+  ]);
+  if (!order) throw new AppError(404, 'Order not found');
+  res.json({ ...result, ...order });
+});
 
 // Customer links cannot be recovered because only their hash is stored, so a
 // buyer who loses theirs is issued a new one. The old link stops working.

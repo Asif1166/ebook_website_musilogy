@@ -21,6 +21,8 @@ export default function OrderDetail() {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [accessLink, setAccessLink] = useState('');
+  const [sending, setSending] = useState(false);
+  const [metaMessage, setMetaMessage] = useState('');
 
   useEffect(() => {
     api(`/admin/orders/${id}`).then(setOrder).catch((err) => setError(err.message));
@@ -33,6 +35,24 @@ export default function OrderDetail() {
       setAccessLink(url);
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function sendToMeta() {
+    setSending(true);
+    setMetaMessage('');
+    try {
+      const result = await api(`/admin/orders/${id}/meta-purchase`, { method: 'POST' });
+      setOrder((current) => ({
+        ...current,
+        capi_sent_at: result.capi_sent_at,
+        capi_error: result.capi_error,
+      }));
+      setMetaMessage(result.message);
+    } catch (err) {
+      setMetaMessage(err.message);
+    } finally {
+      setSending(false);
     }
   }
 
@@ -69,7 +89,24 @@ export default function OrderDetail() {
           <Row label="Amount">{formatPrice(order.amount)}</Row>
           <Row label="Ordered">{formatDate(order.created_at)}</Row>
           <Row label="Paid">{order.paid_at && formatDate(order.paid_at)}</Row>
+          {order.status === 'paid' && (
+            <Row label="Facebook">
+              {order.capi_sent_at
+                ? `Purchase sent ${formatDate(order.capi_sent_at)}`
+                : order.capi_error
+                  ? `Not sent: ${order.capi_error}`
+                  : 'Purchase not sent yet'}
+            </Row>
+          )}
         </dl>
+        {order.status === 'paid' && !order.capi_sent_at && (
+          <>
+            <button className="btn btn-quiet" disabled={sending} onClick={sendToMeta}>
+              {sending ? 'Sending…' : 'Send purchase to Facebook'}
+            </button>
+            {metaMessage && <p className="note">{metaMessage}</p>}
+          </>
+        )}
         {order.status === 'paid' && (
           <>
             <button className="btn btn-quiet" onClick={newLink}>

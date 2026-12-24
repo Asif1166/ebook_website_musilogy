@@ -14,6 +14,7 @@ function required(name) {
 }
 
 const isProduction = process.env.NODE_ENV === 'production';
+const dbHost = required('DB_HOST');
 
 export const config = {
   isProduction,
@@ -22,11 +23,14 @@ export const config = {
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
   jwtSecret: required('JWT_SECRET'),
   db: {
-    host: required('DB_HOST'),
+    host: dbHost,
     port: Number(process.env.DB_PORT) || 3306,
     user: required('DB_USER'),
     password: process.env.DB_PASSWORD ?? '',
     database: required('DB_NAME'),
+    // MySQL 8's default login may fetch the server's RSA key. That is only
+    // safe when no network sits between us and the database.
+    allowPublicKeyRetrieval: ['localhost', '127.0.0.1', '::1'].includes(dbHost),
   },
   uddoktapay: {
     baseUrl: required('UDDOKTAPAY_BASE_URL').replace(/\/+$/, ''),

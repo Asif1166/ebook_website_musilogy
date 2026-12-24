@@ -16,6 +16,7 @@ import {
   newAccessToken,
   newOrderNumber,
 } from '../services/orders.js';
+import { sendCheckoutEvent } from '../services/metaCapi.js';
 import { refreshOrderPayment } from '../services/payments.js';
 import { getSettings } from '../services/settings.js';
 import { createCheckout } from '../services/uddoktapay.js';
@@ -38,6 +39,11 @@ const orderSchema = z.object({
     .regex(/^(\+?88)?01[3-9]\d{8}$/, 'Enter a valid Bangladeshi mobile number'),
   email: z.string().trim().toLowerCase().email('Enter a valid email address').max(190),
 });
+
+// _fbp and _fbc look like fb.1.1596403881668.1116446470. Anything else is dropped.
+function metaCookie(value) {
+  return typeof value === 'string' && /^fb\.\d\.\d+\.[\w-]{1,200}$/.test(value) ? value : null;
+}
 
 // Paid-only fields (pdf_url, pdf_file, video_links) are deliberately left out.
 publicRouter.get('/product', async (_req, res) => {
@@ -68,11 +74,26 @@ publicRouter.post('/orders', orderLimiter, validate(orderSchema), async (req, re
   const { token, hash } = newAccessToken();
 
   // The amount always comes from the database, never from the client.
+  // The pixel's cookies and the buyer's IP and browser let the server-side
+  // purchase event be matched to the ad click.
   const [result] = await pool.query(
     `INSERT INTO orders
-       (order_number, product_id, customer_name, customer_phone, customer_email, amount, access_token_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [orderNumber, PRODUCT_ID, name, phone, email, product.discount_price, hash],
+       (order_number, product_id, customer_name, customer_phone, customer_email, amount,
+        access_token_hash, fbp, fbc, client_ip, user_agent)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      orderNumber,
+      PRODUCT_ID,
+      name,
+      phone,
+      email,
+      product.discount_price,
+      hash,
+      metaCookie(req.cookies?._fbp),
+      metaCookie(req.cookies?._fbc),
+      req.ip?.slice(0, 45) ?? null,
+      req.get('user-agent')?.slice(0, 512) ?? null,
+    ],
   );
 
   try {
@@ -87,7 +108,10 @@ publicRouter.post('/orders', orderLimiter, validate(orderSchema), async (req, re
       webhook_url: `${config.publicUrl}/api/payments/webhook`,
       return_type: 'GET',
     });
-    res.status(201).json({ payment_url: paymentUrl });
+    // Not awaited: the buyer goes on to pay while Meta is told.
+    sendCheckoutEvent(result.insertId);
+    // order_number is the pixel's event ID, so browser and server events merge.
+    res.status(201).json({ payment_url: paymentUrl, order_number: orderNumber });
   } catch (err) {
     await pool.query(`UPDATE orders SET status = 'failed' WHERE id = ?`, [result.insertId]);
     throw err;

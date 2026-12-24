@@ -36,6 +36,12 @@ CREATE TABLE IF NOT EXISTS orders (
   status            ENUM('pending','paid','failed','cancelled') NOT NULL DEFAULT 'pending',
   access_token_hash CHAR(64) NOT NULL UNIQUE,
   paid_at           TIMESTAMP NULL,
+  fbp               VARCHAR(255) NULL,
+  fbc               VARCHAR(255) NULL,
+  client_ip         VARCHAR(45) NULL,
+  user_agent        VARCHAR(512) NULL,
+  capi_sent_at      TIMESTAMP NULL,
+  capi_error        VARCHAR(255) NULL,
   created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_orders_status (status),
@@ -75,6 +81,9 @@ CREATE TABLE IF NOT EXISTS site_settings (
   privacy_policy  TEXT NULL,
   terms           TEXT NULL,
   refund_policy   TEXT NULL,
+  meta_pixel_id   VARCHAR(20) NULL,
+  meta_capi_token TEXT NULL,
+  meta_test_event_code VARCHAR(50) NULL,
   updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

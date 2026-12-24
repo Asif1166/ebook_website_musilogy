@@ -1,4 +1,5 @@
 import { pool, withTransaction } from '../db.js';
+import { sendPurchaseOnce } from './metaCapi.js';
 import { verifyPayment } from './uddoktapay.js';
 
 function toMinorUnits(value) {
@@ -65,7 +66,8 @@ export async function reconcilePayment(invoiceId, expectedOrderNumber) {
     return null;
   }
 
-  return withTransaction(async (conn) => {
+  let orderId;
+  const status = await withTransaction(async (conn) => {
     const [[order]] = await conn.query(
       'SELECT id, amount, status FROM orders WHERE order_number = ? FOR UPDATE',
       [orderNumber],
@@ -74,6 +76,7 @@ export async function reconcilePayment(invoiceId, expectedOrderNumber) {
       console.warn(`Invoice ${invoiceId} names unknown order ${orderNumber}`);
       return null;
     }
+    orderId = order.id;
 
     const [[existing]] = await conn.query(
       'SELECT order_id, status FROM payments WHERE invoice_id = ? FOR UPDATE',
@@ -120,6 +123,11 @@ export async function reconcilePayment(invoiceId, expectedOrderNumber) {
     }
     return status;
   });
+
+  // After commit, and not awaited: Meta being slow or down never delays or
+  // undoes a payment. sendPurchaseOnce reports each order only once.
+  if (status === 'paid') sendPurchaseOnce(orderId);
+  return status;
 }
 
 // A cancel redirect proves nothing about money, so it only moves a pending

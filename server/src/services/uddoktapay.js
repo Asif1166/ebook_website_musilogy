@@ -27,7 +27,14 @@ async function post(path, body) {
 
 /** Creates a hosted checkout and returns the URL to send the customer to. */
 export async function createCheckout(payload) {
-  const { httpStatus, data } = await post('/api/checkout-v2', payload);
+  let httpStatus;
+  let data;
+  try {
+    ({ httpStatus, data } = await post('/api/checkout-v2', payload));
+  } catch (err) {
+    // Unreachable gateway or timeout: same friendly answer as a refusal.
+    console.error('UddoktaPay checkout unreachable:', err.cause?.code ?? err.message);
+  }
   if (data?.status !== true || !/^https?:\/\//.test(data.payment_url ?? '')) {
     console.error('UddoktaPay checkout failed', httpStatus, data?.message);
     throw new AppError(502, 'Could not start the payment. Please try again.');
