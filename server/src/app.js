@@ -49,7 +49,10 @@ app.use('/api', () => {
 
 if (fs.existsSync(config.paths.clientDist)) {
   app.use(express.static(config.paths.clientDist));
-  app.get(/^(?!\/uploads\/).*/, (_req, res) => {
+  app.get(/^(?!\/uploads\/).*/, (req, res) => {
+    if (req.path.startsWith('/access/') || req.path.startsWith('/order/')) {
+      res.set('X-Robots-Tag', 'noindex, nofollow');
+    }
     res.sendFile(path.join(config.paths.clientDist, 'index.html'));
   });
 }

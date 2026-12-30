@@ -8,7 +8,8 @@ export function payWith(methods) {
 // Bangladeshi numbers are stored as typed; wa.me needs them with the country code.
 export function whatsappUrl(text, phone) {
   const number = phone?.replace(/\D/g, '').replace(/^0/, '880');
-  return `https://wa.me/${number ?? ''}?text=${encodeURIComponent(text)}`;
+  const query = text ? `?text=${encodeURIComponent(text)}` : '';
+  return `https://wa.me/${number ?? ''}${query}`;
 }
 
 export function gmailUrl(to, subject, body) {

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -141,12 +142,22 @@ publicRouter.get('/orders/:token', async (req, res) => {
   });
 });
 
-publicRouter.get('/orders/:token/download', async (req, res) => {
-  const order = await findOrderByToken(req.params.token);
-  if (order.status !== 'paid') throw new AppError(403, 'This order has not been paid');
+function requireDirectAccessKey(provided) {
+  const expected = config.directAccessKey;
+  if (!expected || typeof provided !== 'string') throw new AppError(404, 'Not found');
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    throw new AppError(404, 'Not found');
+  }
+}
 
-  const product = await getProduct();
-  const filename = `${product.title.replace(/[^\w-]+/g, '-').toLowerCase() || 'ebook'}.pdf`;
+async function sendProductPdf(res, product) {
+  const slug = product.title
+    .replace(/[^\w-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+  const filename = `${slug || 'musilogy-ebook'}.pdf`;
 
   if (product.pdf_file) {
     const filePath = path.join(config.paths.storage, path.basename(product.pdf_file));
@@ -160,4 +171,25 @@ publicRouter.get('/orders/:token/download', async (req, res) => {
   if (!upstream.ok || !upstream.body) throw new AppError(502, 'The file could not be fetched');
   res.attachment(filename).type('application/pdf');
   await pipeline(Readable.fromWeb(upstream.body), res);
+}
+
+publicRouter.get('/orders/:token/download', async (req, res) => {
+  const order = await findOrderByToken(req.params.token);
+  if (order.status !== 'paid') throw new AppError(403, 'This order has not been paid');
+  return sendProductPdf(res, await getProduct());
+});
+
+publicRouter.get('/access/:key', async (req, res) => {
+  requireDirectAccessKey(req.params.key);
+  const product = await getProduct();
+  res.json({
+    product_title: product.title,
+    has_pdf: Boolean(product.pdf_file || product.pdf_url),
+    videos: product.video_links ?? [],
+  });
+});
+
+publicRouter.get('/access/:key/download', async (req, res) => {
+  requireDirectAccessKey(req.params.key);
+  return sendProductPdf(res, await getProduct());
 });

@@ -9,6 +9,7 @@ import Layout from './components/Layout.jsx';
 import { Spinner } from './components/ui.jsx';
 import Checkout from './pages/Checkout.jsx';
 import Contact from './pages/Contact.jsx';
+import DirectAccess from './pages/DirectAccess.jsx';
 import Home from './pages/Home.jsx';
 import Order from './pages/Order.jsx';
 import Policy from './pages/Policy.jsx';
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/" element={<Home />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/order/:token" element={<Order />} />
+            <Route path="/access/:key" element={<DirectAccess />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/privacy" element={<Policy page="privacy" />} />
             <Route path="/terms" element={<Policy page="terms" />} />

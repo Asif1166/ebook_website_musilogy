@@ -6,6 +6,9 @@ const STATUSES = [
   { value: 'paid', label: 'Paid' },
   { value: 'failed', label: 'Failed' },
   { value: 'cancelled', label: 'Cancelled' },
+  { value: 'couldnt_reach', label: "Couldn't reach" },
+  { value: 'reminder_one', label: 'Reminder one' },
+  { value: 'reminder_two', label: 'Reminder two' },
 ];
 
 export default function StatusSelect({ order, onChange, onError }) {

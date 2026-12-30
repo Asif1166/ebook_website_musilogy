@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_phone    VARCHAR(20) NOT NULL,
   customer_email    VARCHAR(190) NOT NULL,
   amount            DECIMAL(10,2) NOT NULL,
-  status            ENUM('pending','paid','failed','cancelled') NOT NULL DEFAULT 'pending',
+  status            ENUM('pending','paid','failed','cancelled','couldnt_reach','reminder_one','reminder_two') NOT NULL DEFAULT 'pending',
   access_token_hash CHAR(64) NOT NULL UNIQUE,
   paid_at           TIMESTAMP NULL,
   fbp               VARCHAR(255) NULL,

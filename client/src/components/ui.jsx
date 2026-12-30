@@ -33,6 +33,9 @@ const STATUS_LABELS = {
   pending: 'Pending',
   failed: 'Failed',
   cancelled: 'Cancelled',
+  couldnt_reach: "Couldn't reach",
+  reminder_one: 'Reminder one',
+  reminder_two: 'Reminder two',
 };
 
 export function StatusBadge({ status }) {

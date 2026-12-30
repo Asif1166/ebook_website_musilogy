@@ -74,6 +74,15 @@ async function addMissingColumns(conn) {
   }
 }
 
+const ORDER_STATUS_ENUM =
+  "ENUM('pending','paid','failed','cancelled','couldnt_reach','reminder_one','reminder_two')";
+
+async function upgradeOrderStatuses(conn) {
+  await conn.query(
+    `ALTER TABLE orders MODIFY COLUMN status ${ORDER_STATUS_ENUM} NOT NULL DEFAULT 'pending'`,
+  );
+}
+
 const conn = await mysql.createConnection({ ...server, multipleStatements: true, charset: 'utf8mb4' });
 await conn.query(
   `CREATE DATABASE IF NOT EXISTS ${mysql.escapeId(database)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
@@ -82,5 +91,6 @@ await conn.query(`USE ${mysql.escapeId(database)}`);
 await upgradeProducts(conn);
 await conn.query(schema);
 await addMissingColumns(conn);
+await upgradeOrderStatuses(conn);
 await conn.end();
 console.log(`Schema applied to ${database}`);

@@ -22,6 +22,7 @@ export const config = {
   publicUrl: required('PUBLIC_URL').replace(/\/+$/, ''),
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
   jwtSecret: required('JWT_SECRET'),
+  directAccessKey: (process.env.DIRECT_ACCESS_KEY ?? '').trim(),
   db: {
     host: dbHost,
     port: Number(process.env.DB_PORT) || 3306,

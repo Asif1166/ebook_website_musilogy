@@ -251,7 +251,15 @@ adminRouter.post('/settings/meta-test', async (_req, res) => {
 
 /* Orders */
 
-const ORDER_STATUSES = ['pending', 'paid', 'failed', 'cancelled'];
+const ORDER_STATUSES = [
+  'pending',
+  'paid',
+  'failed',
+  'cancelled',
+  'couldnt_reach',
+  'reminder_one',
+  'reminder_two',
+];
 const orderListSchema = z.object({
   search: z.string().trim().max(120).optional(),
   status: z.enum(ORDER_STATUSES).optional(),

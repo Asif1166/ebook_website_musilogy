@@ -9,7 +9,8 @@
 const SCRIPT_URL = 'https://connect.facebook.net/en_US/fbevents.js';
 let pixelId = null;
 
-export const isPrivatePath = (pathname) => pathname.startsWith('/order/');
+export const isPrivatePath = (pathname) =>
+  pathname.startsWith('/order/') || pathname.startsWith('/access/');
 
 export function initPixel(id) {
   if (!id || pixelId) return;

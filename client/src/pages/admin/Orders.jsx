@@ -4,6 +4,7 @@ import { api, formatDate, formatPrice } from '../../api.js';
 import DeleteOrderButton from '../../components/DeleteOrderButton.jsx';
 import StatusSelect from '../../components/StatusSelect.jsx';
 import { ErrorNote, Spinner } from '../../components/ui.jsx';
+import { whatsappUrl } from '../../site.js';
 
 export default function Orders() {
   const [params, setParams] = useSearchParams();
@@ -73,6 +74,9 @@ export default function Orders() {
           <option value="pending">Pending</option>
           <option value="failed">Failed</option>
           <option value="cancelled">Cancelled</option>
+          <option value="couldnt_reach">Couldn't reach</option>
+          <option value="reminder_one">Reminder one</option>
+          <option value="reminder_two">Reminder two</option>
         </select>
         <button className="btn btn-quiet">Search</button>
       </form>
@@ -106,7 +110,16 @@ export default function Orders() {
                   </td>
                   <td data-label="Customer">
                     {order.customer_name}
-                    <small>{order.customer_phone}</small>
+                    <small>
+                      <a
+                        href={whatsappUrl('', order.customer_phone)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Open in WhatsApp"
+                      >
+                        {order.customer_phone}
+                      </a>
+                    </small>
                     <small>{order.customer_email}</small>
                   </td>
                   <td data-label="Amount">{formatPrice(order.amount)}</td>

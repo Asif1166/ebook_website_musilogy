@@ -122,7 +122,10 @@ export default function Order() {
     );
   }
 
-  const message = MESSAGES[order.status];
+  const message = MESSAGES[order.status] ?? {
+    title: 'Payment not completed',
+    body: "We haven't received payment for this order yet. You can try again whenever you're ready.",
+  };
 
   return (
     <main className="page-narrow">

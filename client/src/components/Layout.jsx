@@ -52,7 +52,10 @@ function Brand({ gradientId }) {
 
 function Header({ pathname }) {
   const [open, setOpen] = useState(false);
-  const canBuy = pathname !== '/checkout' && !pathname.startsWith('/order/');
+  const canBuy =
+    pathname !== '/checkout' &&
+    !pathname.startsWith('/order/') &&
+    !pathname.startsWith('/access/');
 
   return (
     <header className="site-header">

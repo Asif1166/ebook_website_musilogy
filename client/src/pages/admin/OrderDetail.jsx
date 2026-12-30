@@ -84,7 +84,18 @@ export default function OrderDetail() {
         <h2>Customer</h2>
         <dl className="receipt">
           <Row label="Name">{order.customer_name}</Row>
-          <Row label="Phone">{order.customer_phone}</Row>
+          <Row label="Phone">
+            {order.customer_phone && (
+              <a
+                href={whatsappUrl('', order.customer_phone)}
+                target="_blank"
+                rel="noreferrer"
+                title="Open in WhatsApp"
+              >
+                {order.customer_phone}
+              </a>
+            )}
+          </Row>
           <Row label="Email">{order.customer_email}</Row>
           <Row label="Amount">{formatPrice(order.amount)}</Row>
           <Row label="Ordered">{formatDate(order.created_at)}</Row>
