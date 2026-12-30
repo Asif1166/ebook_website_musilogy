@@ -134,7 +134,7 @@ go only to **Test events** in Events Manager. Clear it before ads go live.
 | `GET /api/payments/return/:token` | Customer return from UddoktaPay |
 | `GET /api/payments/cancel/:token` | Customer cancel from UddoktaPay |
 | `POST /api/payments/webhook` | UddoktaPay webhook |
-| `POST /api/admin/login`, `/logout` | Admin session (httpOnly cookie, 8 hours) |
+| `POST /api/admin/login`, `/logout` | Admin session (httpOnly cookie, 30 days) |
 | `GET /api/admin/me`, `/stats` | Session check, dashboard numbers |
 | `GET`, `PUT /api/admin/product` | Read and update the product |
 | `POST /api/admin/product/cover` | Upload the cover |

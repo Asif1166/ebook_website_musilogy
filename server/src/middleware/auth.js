@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { AppError } from '../errors.js';
 
 const COOKIE_NAME = 'admin_session';
-const SESSION_HOURS = 8;
+const SESSION_DAYS = 30;
 const cookieOptions = {
   httpOnly: true,
   sameSite: 'strict',
@@ -14,9 +14,9 @@ const cookieOptions = {
 export function startSession(res, adminId) {
   const token = jwt.sign({ sub: String(adminId) }, config.jwtSecret, {
     algorithm: 'HS256',
-    expiresIn: `${SESSION_HOURS}h`,
+    expiresIn: `${SESSION_DAYS}d`,
   });
-  res.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: SESSION_HOURS * 3600 * 1000 });
+  res.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: SESSION_DAYS * 24 * 3600 * 1000 });
 }
 
 export function endSession(res) {
